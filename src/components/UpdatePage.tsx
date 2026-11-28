@@ -208,8 +208,8 @@ export function UpdatePage({
               <p className="mt-1 font-mono text-xl font-bold text-slate-900">{formasiCount.toLocaleString("id-ID")} Formasi</p>
             </div>
             <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-3.5">
-              <span className="text-xs font-medium text-slate-500">Jadwal Auto-Sync Cron</span>
-              <p className="mt-1 text-sm font-semibold text-emerald-700">Setiap 4 Jam Otomatis</p>
+              <span className="text-xs font-medium text-slate-500">Mode Sinkronisasi</span>
+              <p className="mt-1 text-sm font-semibold text-slate-900">Manual Sesuai Kebutuhan</p>
             </div>
           </div>
         </section>

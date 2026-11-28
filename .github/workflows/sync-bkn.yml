@@ -1,9 +1,6 @@
 name: Sync BKN Formasi Data
 
 on:
-  schedule:
-    # Run every 4 hours automatically (UTC)
-    - cron: '0 */4 * * *'
   workflow_dispatch:
   repository_dispatch:
     types: [sync-bkn]
