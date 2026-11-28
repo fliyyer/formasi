@@ -14,9 +14,11 @@ import type { FormasiItem } from "../types/formasi";
 import {
   formatGajiRange,
   formatNumber,
+  getJenisFormasiBadgeClass,
   parseJurusanList,
   sanitizeRequirementHtml,
 } from "../lib/format";
+import { getInstansiLogoUrl } from "../lib/logos";
 
 interface CompareFormasiModalProps {
   items: FormasiItem[];
@@ -117,19 +119,33 @@ export function CompareFormasiModal({
                     <div className="space-y-4">
                       {/* Top Action & Badge */}
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex flex-wrap gap-1.5">
-                          <span className="rounded-md bg-primary-soft px-2.5 py-0.5 text-xs font-bold text-primary">
-                            {item.jenis_formasi}
-                          </span>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
-                            {item.jabatan_kode}
-                          </span>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs">
+                            <img
+                              src={getInstansiLogoUrl(item.instansi, item.nama_event)}
+                              alt={item.instansi}
+                              className="h-full w-full object-contain"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap gap-1.5">
+                              <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${getJenisFormasiBadgeClass(item.jenis_formasi)}`}>
+                                {item.jenis_formasi}
+                              </span>
+                              <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                                {item.jenis_pengadaan}
+                              </span>
+                            </div>
+                            <span className="mt-1 block truncate font-mono text-[11px] text-slate-500">
+                              {item.jabatan_kode}
+                            </span>
+                          </div>
                         </div>
                         <button
                           type="button"
                           title="Hapus dari perbandingan"
                           onClick={() => onRemoveItem(item.id)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors shrink-0"
                         >
                           <X className="h-4 w-4" />
                         </button>

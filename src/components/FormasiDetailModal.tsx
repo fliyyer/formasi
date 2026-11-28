@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   AlertCircle,
   Briefcase,
+  ExternalLink,
   FileText,
   GraduationCap,
   MapPin,
@@ -11,8 +12,10 @@ import type { FormasiItem, PersyaratanItem } from "../types/formasi";
 import {
   formatGajiRange,
   formatNumber,
+  getJenisFormasiBadgeClass,
   sanitizeRequirementHtml,
 } from "../lib/format";
+import { getInstansiLogoUrl } from "../lib/logos";
 
 const HARDCODE_STR: PersyaratanItem = {
   id: "hardcode-str",
@@ -104,35 +107,59 @@ export function FormasiDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Modal */}
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 pb-2">
-              <span className="inline-flex items-center rounded-md bg-primary-soft px-2.5 py-0.5 text-xs font-bold text-primary">
-                {item.jenis_formasi}
-              </span>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">
-                {item.jabatan_kode}
-              </span>
+        <div className="relative overflow-hidden border-b border-slate-200 bg-white px-4 py-4 sm:px-6 sm:py-5">
+          <img
+            src="/assets/indo_2.svg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute -right-6 -bottom-6 h-40 w-auto opacity-[0.06]"
+          />
+          <div className="relative flex items-start gap-3.5 sm:gap-4">
+            <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 shadow-xs">
+              <img
+                src={getInstansiLogoUrl(item.instansi, item.nama_event)}
+                alt={item.instansi}
+                className="h-full w-full object-contain"
+              />
             </div>
-            <h2
-              id="modal-formasi-title"
-              className="font-display text-lg font-bold leading-snug text-slate-900 sm:text-2xl"
-            >
-              {item.nama_jabatan}
-            </h2>
-            <p className="mt-1 text-xs font-medium text-slate-600 sm:text-base">
-              {item.instansi} — {item.nama_event}
-            </p>
-          </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup detail"
-            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            <X className="h-5 w-5" />
-          </button>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 pb-1.5">
+                <span className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-bold ${getJenisFormasiBadgeClass(item.jenis_formasi)}`}>
+                  {item.jenis_formasi}
+                </span>
+                <span className="inline-flex items-center rounded-md bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700">
+                  {item.jenis_pengadaan}
+                </span>
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">
+                  {item.jabatan_kode}
+                </span>
+              </div>
+              <h2
+                id="modal-formasi-title"
+                className="font-display text-lg font-bold leading-snug text-slate-900 sm:text-2xl"
+              >
+                {item.nama_jabatan}
+              </h2>
+              <p className="mt-1 text-xs font-semibold text-slate-700 sm:text-base">
+                {item.instansi}
+              </p>
+              {item.nama_event && (
+                <p className="mt-0.5 text-xs text-slate-500 font-medium">
+                  {item.nama_event}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup detail"
+              className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-primary shrink-0"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* Info Ringkas & Tab Content (Scrollable) */}
@@ -355,6 +382,31 @@ export function FormasiDetailModal({
                 )}
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Footer Modal */}
+        <div className="flex shrink-0 flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-4 py-3.5 sm:px-6">
+          <div className="text-xs text-slate-500 text-center sm:text-left">
+            Pendaftaran &amp; unggah dokumen hanya melalui SSCASN resmi
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors w-full sm:w-auto"
+            >
+              Tutup
+            </button>
+            <a
+              href="https://daftar-sscasn.bkn.go.id/login"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-primary-hover transition-colors w-full sm:w-auto"
+            >
+              Daftar di SSCASN
+              <ExternalLink className="h-4 w-4" />
+            </a>
           </div>
         </div>
       </div>

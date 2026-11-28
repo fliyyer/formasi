@@ -69,3 +69,25 @@ export function sanitizeRequirementHtml(raw: string): string {
     })
     .replace(/\r?\n/g, "<br>");
 }
+
+export function getJenisFormasiBadgeClass(jenis: string): string {
+  const norm = jenis ? jenis.trim().toUpperCase() : "";
+
+  if (norm.includes("LULUSAN TERBAIK") || norm.includes("CUMLAUDE")) {
+    return "border border-amber-300 bg-amber-50 text-amber-900";
+  }
+  if (norm.includes("DISABILITAS")) {
+    return "border border-purple-200 bg-purple-50 text-purple-900";
+  }
+  if (
+    norm.includes("PAPUA") ||
+    norm.includes("KALIMANTAN") ||
+    norm.includes("3T") ||
+    norm.includes("DIASPORA")
+  ) {
+    return "border border-emerald-200 bg-emerald-50 text-emerald-900";
+  }
+  // Default: UMUM
+  return "border border-blue-200/80 bg-blue-50 text-blue-800";
+}
+

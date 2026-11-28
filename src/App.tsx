@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowUpDown,
   Bookmark,
+  Briefcase,
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -17,7 +18,6 @@ import {
   RotateCcw,
   Scale,
   Search,
-  ShieldCheck,
   Table2,
   TrendingUp,
   Users,
@@ -28,12 +28,15 @@ import { CompareFormasiModal } from "./components/CompareFormasiModal";
 import { FormasiDetailModal } from "./components/FormasiDetailModal";
 import { FormasiSkeleton } from "./components/FormasiSkeleton";
 import { SearchableSelect } from "./components/SearchableSelect";
+import { UpdatePage } from "./components/UpdatePage";
 import {
   formatGajiRange,
   formatNumber,
   formatRupiahCompact,
+  getJenisFormasiBadgeClass,
   parseJurusanList,
 } from "./lib/format";
+import { getInstansiLogoUrl } from "./lib/logos";
 import type { FormasiItem, SpfResponse } from "./types/formasi";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
@@ -43,12 +46,17 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 type QuickTab = "all" | "saved" | "big-quota" | "high-salary";
 type ViewMode = "table" | "card";
-type SortOption = "kuota-desc" | "gaji-desc" | "gaji-asc" | "nama-asc";
+type SortOption =
+  | "instansi-asc"
+  | "nama-asc"
+  | "kuota-desc"
+  | "gaji-desc"
+  | "gaji-asc";
 
 async function fetchCpnsData(): Promise<FormasiItem[]> {
   const endpoints = [
-    "/api/spf",
     "/data/spf.json",
+    "/api/spf",
     "https://api-rekrutmen.bkn.go.id/portal/api/spf",
   ];
 
@@ -81,6 +89,33 @@ export function App() {
   const [fetchedAt, setFetchedAt] = useState<Date | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentRoute, setCurrentRoute] = useState<"home" | "update">(() => {
+    if (typeof window !== "undefined" && window.location.pathname === "/update") {
+      return "update";
+    }
+    return "home";
+  });
+
+  const navigateTo = (route: "home" | "update") => {
+    setCurrentRoute(route);
+    if (typeof window !== "undefined") {
+      const targetPath = route === "update" ? "/update" : "/";
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState(null, "", targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentRoute(
+        window.location.pathname === "/update" ? "update" : "home"
+      );
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const [quickTab, setQuickTab] = useState<QuickTab>("all");
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
@@ -141,7 +176,7 @@ export function App() {
   const [minSalary, setMinSalary] = useState<number>(0);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<SortOption>("kuota-desc");
+  const [sortBy, setSortBy] = useState<SortOption>("instansi-asc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [selectedItem, setSelectedItem] = useState<FormasiItem | null>(null);
@@ -301,6 +336,13 @@ export function App() {
 
     return [...list].sort((a, b) => {
       switch (sortBy) {
+        case "instansi-asc": {
+          const cmp = a.instansi.localeCompare(b.instansi, "id");
+          if (cmp !== 0) return cmp;
+          return a.nama_jabatan.localeCompare(b.nama_jabatan, "id");
+        }
+        case "nama-asc":
+          return a.nama_jabatan.localeCompare(b.nama_jabatan, "id");
         case "kuota-desc":
           return b.jumlah - a.jumlah;
         case "gaji-desc":
@@ -313,8 +355,6 @@ export function App() {
             (a.penghasilan_min ?? Number.MAX_SAFE_INTEGER) -
             (b.penghasilan_min ?? Number.MAX_SAFE_INTEGER)
           );
-        case "nama-asc":
-          return a.nama_jabatan.localeCompare(b.nama_jabatan, "id");
       }
     });
   }, [
@@ -385,39 +425,48 @@ export function App() {
     setJenisFormasiFilter("");
     setPendidikanFilter("");
     setMinSalary(0);
-    setSortBy("kuota-desc");
+    setSortBy("instansi-asc");
     setPage(1);
+  }
+
+  if (currentRoute === "update") {
+    return (
+      <UpdatePage
+        onBack={() => navigateTo("home")}
+        instansiCount={summary.totalInstansi || 9}
+        formasiCount={items.length || 1108}
+      />
+    );
   }
 
   return (
     <div className="min-h-screen w-full bg-[#F4F7FB] text-slate-900">
       {/* Header */}
       <header className="w-full border-b border-slate-200 bg-white">
-        <div className="flex w-full flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
-              <ShieldCheck className="h-6 w-6" />
+        <div className="flex w-full flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
+              <Briefcase className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                   Daftar Formasi CPNS
                 </h1>
-                <span className="inline-flex items-center rounded-full border border-primary-border bg-primary-soft px-3 py-0.5 text-xs font-bold text-primary">
+                <span className="inline-flex items-center rounded-md border border-primary-border bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-primary">
                   CASN 2026
                 </span>
               </div>
-              <p className="mt-1 text-sm text-slate-600">
-                Cari jabatan, cek kesesuaian jurusan, dan bandingkan estimasi
-                penghasilan dengan mudah.
+              <p className="text-xs text-slate-500 font-medium">
+                Cari jabatan, cek kesesuaian jurusan, dan bandingkan estimasi penghasilan dengan mudah.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
             {fetchedAt && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-700">
-                <Clock className="h-4 w-4 text-slate-500" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">
+                <Clock className="h-3.5 w-3.5 text-slate-400" />
                 Update{" "}
                 {fetchedAt.toLocaleTimeString("id-ID", {
                   hour: "2-digit",
@@ -426,14 +475,23 @@ export function App() {
                 WIB
               </span>
             )}
+            <a
+              href="https://sscasn.bkn.go.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors"
+            >
+              Portal Resmi
+              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+            </a>
             <button
               type="button"
               onClick={() => void loadData()}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
             >
               <RefreshCw
-                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
               />
               Muat Ulang
             </button>
@@ -446,6 +504,7 @@ export function App() {
           compareIds.length > 0 ? "pb-28 sm:pb-24" : ""
         }`}
       >
+
         {/* 4 Summary Cards */}
         <section
           aria-label="Ringkasan formasi CPNS"
@@ -853,7 +912,7 @@ export function App() {
                 </span>
               )}
               {jenisFormasiFilter && (
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary-border bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary">
+                <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ${getJenisFormasiBadgeClass(jenisFormasiFilter)}`}>
                   <span>Jenis: {jenisFormasiFilter}</span>
                   <button
                     type="button"
@@ -862,7 +921,7 @@ export function App() {
                       setJenisFormasiFilter("");
                       setPage(1);
                     }}
-                    className="rounded hover:bg-primary/10 p-0.5"
+                    className="rounded hover:bg-black/10 p-0.5 transition-colors"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -928,10 +987,11 @@ export function App() {
                   }}
                   className="rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3.5 text-sm font-medium text-slate-800 focus:border-primary focus:outline-2 focus:outline-primary/20"
                 >
+                  <option value="instansi-asc">Instansi A–Z (Alfabetis)</option>
+                  <option value="nama-asc">Nama Jabatan A–Z</option>
                   <option value="kuota-desc">Kuota Terbanyak</option>
                   <option value="gaji-desc">Gaji Tertinggi</option>
                   <option value="gaji-asc">Gaji Terendah</option>
-                  <option value="nama-asc">Nama Jabatan A–Z</option>
                 </select>
               </div>
             </div>
@@ -1008,23 +1068,39 @@ export function App() {
                         className="cursor-pointer transition-colors hover:bg-primary-soft/40"
                       >
                         <td className="px-5 py-4 align-top">
-                          <div className="text-base font-bold leading-snug text-slate-900">
-                            {item.nama_jabatan}
-                          </div>
-                          <div
-                            title={item.instansi}
-                            className="mt-1 flex max-w-[320px] items-center gap-1.5 text-sm text-slate-600"
-                          >
-                            <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-                            <span className="truncate">{item.instansi}</span>
-                          </div>
-                          <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <span className="inline-flex whitespace-nowrap items-center rounded-md bg-primary-soft px-2.5 py-0.5 text-xs font-bold text-primary">
-                              {item.jenis_formasi}
-                            </span>
-                            <span className="whitespace-nowrap rounded-md bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-600">
-                              {item.jabatan_kode}
-                            </span>
+                          <div className="flex items-start gap-3.5">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+                              <img
+                                src={getInstansiLogoUrl(item.instansi, item.nama_event)}
+                                alt={item.instansi}
+                                loading="lazy"
+                                className="h-full w-full object-contain"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-base font-bold leading-snug text-slate-900">
+                                {item.nama_jabatan}
+                              </div>
+                              <div
+                                title={item.instansi}
+                                className="mt-1 flex max-w-[320px] items-center gap-1.5 text-sm font-medium text-slate-600"
+                              >
+                                <span className="truncate">{item.instansi}</span>
+                              </div>
+                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                <span className={`inline-flex whitespace-nowrap items-center rounded-md px-2.5 py-0.5 text-xs font-bold ${getJenisFormasiBadgeClass(item.jenis_formasi)}`}>
+                                  {item.jenis_formasi}
+                                </span>
+                                {item.nama_event && (
+                                  <span className="inline-flex whitespace-nowrap items-center rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                                    {item.nama_event}
+                                  </span>
+                                )}
+                                <span className="whitespace-nowrap rounded-md bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-600">
+                                  {item.jabatan_kode}
+                                </span>
+                              </div>
+                            </div>
                           </div>
                         </td>
 
@@ -1172,18 +1248,40 @@ export function App() {
                   className="flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:border-primary-border hover:shadow-sm"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        <span className="rounded-md bg-primary-soft px-2.5 py-0.5 text-xs font-bold text-primary">
-                          {item.jenis_formasi}
-                        </span>
-                        {item.group_pendidikan && (
-                          <span className="rounded-md border border-secondary-border bg-secondary-soft px-2.5 py-0.5 text-xs font-semibold text-secondary">
-                            {item.group_pendidikan}
-                          </span>
-                        )}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+                          <img
+                            src={getInstansiLogoUrl(item.instansi, item.nama_event)}
+                            alt={item.instansi}
+                            loading="lazy"
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap gap-1.5">
+                            <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${getJenisFormasiBadgeClass(item.jenis_formasi)}`}>
+                              {item.jenis_formasi}
+                            </span>
+                            <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                              {item.jenis_pengadaan}
+                            </span>
+                            {item.group_pendidikan && (
+                              <span className="rounded-md border border-secondary-border bg-secondary-soft px-2 py-0.5 text-[10px] font-semibold text-secondary">
+                                {item.group_pendidikan}
+                              </span>
+                            )}
+                          </div>
+                          <p
+                            className="mt-1 truncate text-xs font-semibold text-slate-500"
+                            title={item.instansi}
+                          >
+                            {item.instansi}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
+
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           title={
@@ -1225,14 +1323,10 @@ export function App() {
                       </div>
                     </div>
 
-                    <h3 className="mt-3 text-lg font-bold leading-snug text-slate-900">
+                    <h3 className="mt-3.5 text-lg font-bold leading-snug text-slate-900">
                       {item.nama_jabatan}
                     </h3>
                     <p className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-600">
-                      <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-                      <span>{item.instansi}</span>
-                    </p>
-                    <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
                       <MapPin className="h-4 w-4 shrink-0 text-primary" />
                       <span>{item.lokasi_formasi}</span>
                     </p>
@@ -1384,38 +1478,6 @@ export function App() {
 
       <footer className="mt-16 border-t border-slate-200 bg-white text-slate-600">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          {/* Disclaimer & Legal Banner */}
-          <div className="mb-10 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-5 sm:p-6 text-slate-800">
-            <div className="flex flex-col sm:flex-row gap-4 items-start">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div className="space-y-2 text-sm leading-relaxed">
-                <h4 className="text-base font-bold text-slate-900">
-                  Pemberitahuan Hukum & Batasan Tanggung Jawab (Disclaimer)
-                </h4>
-                <p>
-                  <strong>Portal ini adalah inisiatif independen</strong> yang dibangun untuk membantu masyarakat dan calon pelamar CPNS/CASN dalam mencari, memfilter, dan membandingkan formasi secara cepat dan ramah pengguna. Portal ini <strong>bukan merupakan situs resmi instansi pemerintah</strong> manapun.
-                </p>
-                <p>
-                  Seluruh proses pembuatan akun, pendaftaran formasi, verifikasi berkas, dan pengumuman kelulusan resmi hanya dilakukan melalui portal resmi <strong>Badan Kepegawaian Negara (BKN)</strong> di{" "}
-                  <a
-                    href="https://sscasn.bkn.go.id"
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
-                  >
-                    sscasn.bkn.go.id
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                  .
-                </p>
-                <p className="text-xs text-slate-600">
-                  Data formasi disajikan berdasarkan publikasi resmi Sistem Pengadaan Formasi BKN yang dapat diakses publik sesuai <strong>UU No. 14 Tahun 2008 tentang Keterbukaan Informasi Publik</strong>. Aplikasi ini <strong>tidak mengumpulkan, meminta, atau menyimpan data pribadi (PII)</strong> seperti NIK, kata sandi, atau kontak pribadi pengguna (kepatuhan <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi</strong>).
-                </p>
-              </div>
-            </div>
-          </div>
 
           {/* Links & Brand Info */}
           <div className="grid grid-cols-1 gap-8 md:grid-cols-12 lg:gap-12 pb-8 border-b border-slate-200">
@@ -1504,7 +1566,7 @@ export function App() {
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
             <div>
-              © {CURRENT_YEAR} Formasi CPNS Dashboard • Versi 1.0.0
+              © {CURRENT_YEAR} Formasi CPNS Dashboard <span onClick={() => navigateTo("update")} className="cursor-default select-none">• Versi 1.0.0</span>
             </div>
             <div className="text-slate-400 text-center sm:text-right">
               Dibangun dengan standar aksesibilitas, UX responsif, dan perlindungan privasi.

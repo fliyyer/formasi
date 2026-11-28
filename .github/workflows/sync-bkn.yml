@@ -1,0 +1,50 @@
+name: Sync BKN Formasi Data
+
+on:
+  schedule:
+    # Run every 4 hours automatically (UTC)
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [sync-bkn]
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch live BKN data
+        run: npm run sync
+
+      - name: Check for changes
+        id: check_changes
+        run: |
+          git status --porcelain public/data/spf.json
+          if [ -n "$(git status --porcelain public/data/spf.json)" ]; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit and push changes
+        if: steps.check_changes.outputs.changed == 'true'
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/data/spf.json
+          git commit -m "chore(data): auto-sync live BKN formasi snapshot [skip ci]"
+          git push origin main

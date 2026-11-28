@@ -1,4 +1,4 @@
-const CACHE_NAME = "formasi-cpns-v1";
+const CACHE_NAME = "formasi-cpns-v2";
 
 const PRECACHE_ASSETS = [
   "/",

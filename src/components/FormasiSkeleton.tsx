@@ -47,11 +47,16 @@ export const FormasiSkeleton: FC<FormasiSkeletonProps> = ({
                   <tr key={idx} className="animate-pulse">
                     {/* Jabatan & Instansi */}
                     <td className="px-5 py-4">
-                      <div className="h-4.5 w-52 rounded-md bg-slate-200" />
-                      <div className="mt-2 h-3.5 w-36 rounded bg-slate-100" />
-                      <div className="mt-2.5 flex gap-2">
-                        <div className="h-4.5 w-16 rounded-md bg-slate-100" />
-                        <div className="h-4.5 w-20 rounded-md bg-slate-100" />
+                      <div className="flex items-start gap-3.5">
+                        <div className="h-11 w-11 shrink-0 rounded-xl bg-slate-200" />
+                        <div className="min-w-0 flex-1">
+                          <div className="h-4.5 w-52 rounded-md bg-slate-200" />
+                          <div className="mt-2 h-3.5 w-36 rounded bg-slate-100" />
+                          <div className="mt-2.5 flex gap-2">
+                            <div className="h-4.5 w-16 rounded-md bg-slate-100" />
+                            <div className="h-4.5 w-20 rounded-md bg-slate-100" />
+                          </div>
+                        </div>
                       </div>
                     </td>
 
@@ -102,10 +107,16 @@ export const FormasiSkeleton: FC<FormasiSkeletonProps> = ({
             >
               <div>
                 {/* Header Pills & Action */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex gap-1.5">
-                    <div className="h-5 w-16 rounded-md bg-slate-100" />
-                    <div className="h-5 w-20 rounded-md bg-slate-100" />
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 shrink-0 rounded-xl bg-slate-200" />
+                    <div className="space-y-1.5">
+                      <div className="flex gap-1.5">
+                        <div className="h-4.5 w-14 rounded-md bg-slate-100" />
+                        <div className="h-4.5 w-16 rounded-md bg-slate-100" />
+                      </div>
+                      <div className="h-3.5 w-28 rounded bg-slate-100" />
+                    </div>
                   </div>
                   <div className="flex gap-1">
                     <div className="h-8 w-8 rounded-lg bg-slate-100" />

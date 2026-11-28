@@ -1,6 +1,6 @@
 /data/spf.json
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=300, stale-while-revalidate=600
 
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
