@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   Eye,
   Filter,
   Flame,
@@ -36,6 +37,8 @@ import type { FormasiItem, SpfResponse } from "./types/formasi";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const SAVED_STORAGE_KEY = "cpns-saved-formasi-ids";
+const VIEW_MODE_STORAGE_KEY = "cpns-view-mode";
+const CURRENT_YEAR = new Date().getFullYear();
 
 type QuickTab = "all" | "saved" | "big-quota" | "high-salary";
 type ViewMode = "table" | "card";
@@ -79,7 +82,43 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   const [quickTab, setQuickTab] = useState<QuickTab>("all");
-  const [viewMode, setViewMode] = useState<ViewMode>("table");
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    if (typeof window === "undefined") return "table";
+    try {
+      const saved = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+      if (saved === "table" || saved === "card") return saved;
+    } catch {
+      // ignore
+    }
+    // Default: Card on mobile (<768px), Table on desktop (>=768px)
+    return window.innerWidth < 768 ? "card" : "table";
+  });
+
+  const handleViewModeChange = (mode: ViewMode) => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+      if (saved === "table" || saved === "card") return;
+    } catch {
+      // ignore
+    }
+
+    const handleResize = () => {
+      const mode = window.innerWidth < 768 ? "card" : "table";
+      setViewMode(mode);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
     try {
@@ -572,7 +611,7 @@ export function App() {
             <div className="inline-flex shrink-0 self-start sm:self-auto rounded-lg border border-slate-200 bg-slate-100 p-1">
               <button
                 type="button"
-                onClick={() => setViewMode("table")}
+                onClick={() => handleViewModeChange("table")}
                 className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                   viewMode === "table"
                     ? "bg-white text-primary shadow-xs"
@@ -584,7 +623,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode("card")}
+                onClick={() => handleViewModeChange("card")}
                 className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                   viewMode === "card"
                     ? "bg-white text-primary shadow-xs"
@@ -1350,6 +1389,137 @@ export function App() {
           </aside>
         )}
       </main>
+
+      <footer className="mt-16 border-t border-slate-200 bg-white text-slate-600">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          {/* Disclaimer & Legal Banner */}
+          <div className="mb-10 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-5 sm:p-6 text-slate-800">
+            <div className="flex flex-col sm:flex-row gap-4 items-start">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div className="space-y-2 text-sm leading-relaxed">
+                <h4 className="text-base font-bold text-slate-900">
+                  Pemberitahuan Hukum & Batasan Tanggung Jawab (Disclaimer)
+                </h4>
+                <p>
+                  <strong>Portal ini adalah inisiatif independen</strong> yang dibangun untuk membantu masyarakat dan calon pelamar CPNS/CASN dalam mencari, memfilter, dan membandingkan formasi secara cepat dan ramah pengguna. Portal ini <strong>bukan merupakan situs resmi instansi pemerintah</strong> manapun.
+                </p>
+                <p>
+                  Seluruh proses pembuatan akun, pendaftaran formasi, verifikasi berkas, dan pengumuman kelulusan resmi hanya dilakukan melalui portal resmi <strong>Badan Kepegawaian Negara (BKN)</strong> di{" "}
+                  <a
+                    href="https://sscasn.bkn.go.id"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
+                  >
+                    sscasn.bkn.go.id
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                  .
+                </p>
+                <p className="text-xs text-slate-600">
+                  Data formasi disajikan berdasarkan publikasi resmi Sistem Pengadaan Formasi BKN yang dapat diakses publik sesuai <strong>UU No. 14 Tahun 2008 tentang Keterbukaan Informasi Publik</strong>. Aplikasi ini <strong>tidak mengumpulkan, meminta, atau menyimpan data pribadi (PII)</strong> seperti NIK, kata sandi, atau kontak pribadi pengguna (kepatuhan <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi</strong>).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Links & Brand Info */}
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-12 lg:gap-12 pb-8 border-b border-slate-200">
+            <div className="md:col-span-6 lg:col-span-5 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div className="font-display font-bold text-lg text-slate-900">
+                  Formasi CPNS Dashboard
+                </div>
+              </div>
+              <p className="text-sm text-slate-600 leading-relaxed max-w-md">
+                Eksplorasi formasi CPNS BKN dengan filter cerdas, komparasi berdampingan, dan informasi kualifikasi yang transparan untuk memudahkan langkah karier Anda.
+              </p>
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                Data Publik BKN Terkoneksi
+              </div>
+            </div>
+
+            <div className="md:col-span-3 lg:col-span-3 space-y-3">
+              <h5 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                Tautan Resmi Pemerintah
+              </h5>
+              <ul className="space-y-2 text-sm">
+                <li>
+                  <a
+                    href="https://sscasn.bkn.go.id"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1.5 text-slate-600 hover:text-primary transition-colors"
+                  >
+                    Portal SSCASN BKN
+                    <ExternalLink className="h-3 w-3 text-slate-400" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.bkn.go.id"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1.5 text-slate-600 hover:text-primary transition-colors"
+                  >
+                    Badan Kepegawaian Negara
+                    <ExternalLink className="h-3 w-3 text-slate-400" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.menpan.go.id"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1.5 text-slate-600 hover:text-primary transition-colors"
+                  >
+                    Kementerian PAN-RB
+                    <ExternalLink className="h-3 w-3 text-slate-400" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://helpdesk-sscasn.bkn.go.id"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1.5 text-slate-600 hover:text-primary transition-colors"
+                  >
+                    Helpdesk SSCASN
+                    <ExternalLink className="h-3 w-3 text-slate-400" />
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-3 lg:col-span-4 space-y-3">
+              <h5 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                Legalitas & Hak Cipta
+              </h5>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Hak cipta nama instansi, logo kementerian/lembaga, serta ketentuan jabatan adalah milik instansi pemerintah Republik Indonesia terkait.
+              </p>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Platform ini tidak berafiliasi secara komersial dengan BKN. Gunakan sebagai alat bantu referensi sebelum mendaftar di portal resmi.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div>
+              © {CURRENT_YEAR} Formasi CPNS Dashboard • Versi 1.0.0
+            </div>
+            <div className="text-slate-400 text-center sm:text-right">
+              Dibangun dengan standar aksesibilitas, UX responsif, dan perlindungan privasi.
+            </div>
+          </div>
+        </div>
+      </footer>
 
       <FormasiDetailModal
         item={selectedItem}
