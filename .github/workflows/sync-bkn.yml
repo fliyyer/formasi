@@ -30,21 +30,14 @@ jobs:
       - name: Fetch live BKN data
         run: npm run sync
 
-      - name: Check for changes
-        id: check_changes
-        run: |
-          git status --porcelain public/data/spf.json
-          if [ -n "$(git status --porcelain public/data/spf.json)" ]; then
-            echo "changed=true" >> $GITHUB_OUTPUT
-          else
-            echo "changed=false" >> $GITHUB_OUTPUT
-          fi
-
       - name: Commit and push changes
-        if: steps.check_changes.outputs.changed == 'true'
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data/spf.json
-          git commit -m "chore(data): auto-sync live BKN formasi snapshot [skip ci]"
-          git push origin main
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore(data): auto-sync live BKN formasi snapshot"
+            git push origin main
+          fi

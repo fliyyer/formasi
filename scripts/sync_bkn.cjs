@@ -67,6 +67,10 @@ async function main() {
       throw new Error("Safety check failed: CPNS items count is 0. Aborting write to prevent data wipe.");
     }
 
+    response.synced_at = new Date().toISOString();
+    response.cpns_count = cpnsItems.length;
+    response.instansi_count = instansiList.length;
+
     fs.writeFileSync(OUTPUT_PATH, JSON.stringify(response), "utf8");
     console.log(`[sync] Successfully written to ${OUTPUT_PATH}`);
   } catch (err) {
