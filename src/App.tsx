@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { CompareFormasiModal } from "./components/CompareFormasiModal";
 import { FormasiDetailModal } from "./components/FormasiDetailModal";
+import { FormasiSkeleton } from "./components/FormasiSkeleton";
 import { SearchableSelect } from "./components/SearchableSelect";
 import {
   formatGajiRange,
@@ -955,16 +956,7 @@ export function App() {
         )}
 
         {/* Loading */}
-        {loading && (
-          <div className="space-y-3">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-20 w-full animate-pulse rounded-xl border border-slate-200 bg-white"
-              />
-            ))}
-          </div>
-        )}
+        {loading && <FormasiSkeleton viewMode={viewMode} count={8} />}
 
         {/* Empty */}
         {!loading && !error && pagedItems.length === 0 && (
