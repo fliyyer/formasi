@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/*
+ * Ubah warna utama aplikasi cukup dengan mengganti nilai --color-primary
+ * dan --color-secondary di bawah ini.
+ */
+:root {
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
+  --color-primary-soft: #eff6ff;
+  --color-primary-border: #bfdbfe;
+
+  --color-secondary: #0284c7;
+  --color-secondary-soft: #f0f9ff;
+  --color-secondary-border: #bae6fd;
+}
+
+@theme inline {
+  --font-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Hanken Grotesk", system-ui, sans-serif;
+
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-primary-border: var(--color-primary-border);
+
+  --color-secondary: var(--color-secondary);
+  --color-secondary-soft: var(--color-secondary-soft);
+  --color-secondary-border: var(--color-secondary-border);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f4f7fb;
+    color: #0f172a;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
