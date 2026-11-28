@@ -44,6 +44,7 @@ type SortOption = "kuota-desc" | "gaji-desc" | "gaji-asc" | "nama-asc";
 async function fetchCpnsData(): Promise<FormasiItem[]> {
   const endpoints = [
     "/api/spf",
+    "/data/spf.json",
     "https://api-rekrutmen.bkn.go.id/portal/api/spf",
   ];
 
