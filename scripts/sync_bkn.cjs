@@ -3,24 +3,37 @@ const path = require("path");
 const https = require("https");
 
 const OUTPUT_PATH = path.join(__dirname, "../public/data/spf.json");
-const BKN_URL = "https://api-rekrutmen.bkn.go.id/portal/api/spf";
+const EVENT_URL = "https://api-rekrutmen.bkn.go.id/portal/api/event";
+const SPF_BASE_URL = "https://api-rekrutmen.bkn.go.id/portal/api/spf";
+const FALLBACK_EVENT_ID = "01a1f6d0-b9de-7098-8ffc-ea929f5ad285"; // Seleksi CASN Nasional 2026
 
-async function fetchBknData() {
-  console.log(`[sync] Fetching live data from ${BKN_URL}...`);
+const MAX_RETRIES = 4;
+const BASE_DELAY_MS = 3000;
+const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function fetchOnce(url, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
     const req = https.get(
-      BKN_URL,
+      url,
       {
         headers: {
           Accept: "application/json",
+          Origin: "https://sscasn.bkn.go.id",
+          Referer: "https://sscasn.bkn.go.id/",
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
         },
       },
       (res) => {
         if (res.statusCode !== 200) {
-          return reject(new Error(`BKN upstream HTTP status: ${res.statusCode}`));
+          res.resume();
+          const err = new Error(`BKN upstream HTTP status: ${res.statusCode}`);
+          err.statusCode = res.statusCode;
+          return reject(err);
         }
 
         let raw = "";
@@ -40,11 +53,66 @@ async function fetchBknData() {
     );
 
     req.on("error", (err) => reject(err));
-    req.setTimeout(30000, () => {
+    req.setTimeout(timeoutMs, () => {
       req.destroy();
-      reject(new Error("Request timeout after 30 seconds"));
+      reject(new Error(`Request timeout after ${timeoutMs / 1000} seconds`));
     });
   });
+}
+
+async function fetchWithRetry(url, timeoutMs = 60000) {
+  let lastError;
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      return await fetchOnce(url, timeoutMs);
+    } catch (err) {
+      lastError = err;
+      const isRetryable =
+        !err.statusCode || RETRYABLE_STATUS_CODES.has(err.statusCode);
+      if (!isRetryable || attempt === MAX_RETRIES) {
+        break;
+      }
+      const delay = BASE_DELAY_MS * Math.pow(2, attempt - 1);
+      console.warn(
+        `[sync] Attempt ${attempt}/${MAX_RETRIES} failed (${err.message}). Retrying in ${delay / 1000}s...`
+      );
+      await sleep(delay);
+    }
+  }
+
+  throw lastError;
+}
+
+async function resolveNasionalEventId() {
+  try {
+    console.log(`[sync] Resolving active event from ${EVENT_URL}...`);
+    const eventRes = await fetchWithRetry(EVENT_URL, 15000);
+    if (eventRes && Array.isArray(eventRes.data)) {
+      const nasional = eventRes.data.find(
+        (e) =>
+          typeof e.nama_event === "string" &&
+          e.nama_event.toLowerCase().includes("nasional")
+      );
+      if (nasional && nasional.event_id) {
+        console.log(
+          `[sync] Found event: ${nasional.nama_event} (${nasional.event_id})`
+        );
+        return nasional.event_id;
+      }
+    }
+  } catch (err) {
+    console.warn(
+      `[sync] Could not resolve event list (${err.message}), using fallback event_id: ${FALLBACK_EVENT_ID}`
+    );
+  }
+  return FALLBACK_EVENT_ID;
+}
+
+async function fetchBknData() {
+  const eventId = await resolveNasionalEventId();
+  const targetUrl = `${SPF_BASE_URL}/${eventId}`;
+  console.log(`[sync] Fetching live data from ${targetUrl}...`);
+  return fetchWithRetry(targetUrl, 60000);
 }
 
 async function main() {
