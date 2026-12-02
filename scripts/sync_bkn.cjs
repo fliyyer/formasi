@@ -1,8 +1,9 @@
 const fs = require("fs");
 const path = require("path");
 const https = require("https");
+const zlib = require("zlib");
 
-const OUTPUT_PATH = path.join(__dirname, "../public/data/spf.json");
+const OUTPUT_PATH = path.join(__dirname, "../public/data/spf.json.gz");
 const EVENT_URL = "https://api-rekrutmen.bkn.go.id/portal/api/event";
 const SPF_BASE_URL = "https://api-rekrutmen.bkn.go.id/portal/api/spf";
 const FALLBACK_EVENT_ID = "01a1f6d0-b9de-7098-8ffc-ea929f5ad285"; // Seleksi CASN Nasional 2026
@@ -139,8 +140,13 @@ async function main() {
     response.cpns_count = cpnsItems.length;
     response.instansi_count = instansiList.length;
 
-    fs.writeFileSync(OUTPUT_PATH, JSON.stringify(response), "utf8");
-    console.log(`[sync] Successfully written to ${OUTPUT_PATH}`);
+    const compressed = zlib.gzipSync(Buffer.from(JSON.stringify(response), "utf8"), {
+      level: 9,
+    });
+    fs.writeFileSync(OUTPUT_PATH, compressed);
+    console.log(
+      `[sync] Successfully written ${(compressed.length / 1024 / 1024).toFixed(2)} MB to ${OUTPUT_PATH}`
+    );
   } catch (err) {
     console.error(`[sync ERROR] ${err.message}`);
     process.exit(1);

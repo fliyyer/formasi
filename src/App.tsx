@@ -55,6 +55,7 @@ type SortOption =
 
 async function fetchCpnsData(): Promise<FormasiItem[]> {
   const endpoints = [
+    "/data/spf.json.gz",
     "/data/spf.json",
     "/api/spf",
     "https://api-rekrutmen.bkn.go.id/portal/api/spf",
@@ -65,13 +66,23 @@ async function fetchCpnsData(): Promise<FormasiItem[]> {
   for (const url of endpoints) {
     try {
       const res = await fetch(url, {
-        headers: { Accept: "application/json" },
+        headers: url.endsWith(".gz") ? {} : { Accept: "application/json" },
       });
       if (!res.ok) {
         lastError = `HTTP ${res.status} dari ${url}`;
         continue;
       }
-      const json = (await res.json()) as SpfResponse;
+
+      let json: SpfResponse;
+      if (url.endsWith(".gz") && res.body && "DecompressionStream" in window) {
+        const decompressedStream = res.body.pipeThrough(
+          new DecompressionStream("gzip")
+        );
+        json = (await new Response(decompressedStream).json()) as SpfResponse;
+      } else {
+        json = (await res.json()) as SpfResponse;
+      }
+
       if (json && !json.error && Array.isArray(json.data)) {
         return json.data.filter((item) => item.jenis_pengadaan === "CPNS");
       }
