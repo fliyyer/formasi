@@ -48,6 +48,12 @@ export function SearchableSelect({
     return options.filter((opt) => opt.label.toLowerCase().includes(q));
   }, [options, query]);
 
+  const MAX_VISIBLE_OPTIONS = 100;
+  const visibleOptions = useMemo(
+    () => filteredOptions.slice(0, MAX_VISIBLE_OPTIONS),
+    [filteredOptions]
+  );
+
   function closeDropdown() {
     setIsOpen(false);
     setQuery("");
@@ -198,44 +204,51 @@ export function SearchableSelect({
               </button>
             )}
 
-            {filteredOptions.length === 0 ? (
+            {visibleOptions.length === 0 ? (
               <div className="py-4 text-center text-xs text-slate-500">
                 Tidak ada opsi yang sesuai dengan "{query}"
               </div>
             ) : (
-              filteredOptions.map((opt) => {
-                const isSelected = opt.value === value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => {
-                      onChange(opt.value);
-                      closeDropdown();
-                    }}
-                    title={opt.label}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors ${
-                      isSelected
-                        ? "bg-primary-soft text-primary font-bold"
-                        : "text-slate-700 hover:bg-slate-100"
-                    }`}
-                  >
-                    <span className="truncate">{opt.label}</span>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {typeof opt.count === "number" && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
-                          {opt.count}
-                        </span>
-                      )}
-                      {isSelected && (
-                        <Check className="h-4 w-4 text-primary shrink-0" />
-                      )}
-                    </div>
-                  </button>
-                );
-              })
+              <>
+                {visibleOptions.map((opt) => {
+                  const isSelected = opt.value === value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        onChange(opt.value);
+                        closeDropdown();
+                      }}
+                      title={opt.label}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors ${
+                        isSelected
+                          ? "bg-primary-soft text-primary font-bold"
+                          : "text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {typeof opt.count === "number" && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                            {opt.count}
+                          </span>
+                        )}
+                        {isSelected && (
+                          <Check className="h-4 w-4 text-primary shrink-0" />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+                {filteredOptions.length > MAX_VISIBLE_OPTIONS && (
+                  <div className="px-3 py-2 text-center text-[11px] text-slate-400 border-t border-slate-100 mt-1">
+                    Menampilkan {MAX_VISIBLE_OPTIONS} dari {filteredOptions.length} opsi. Ketik untuk mempersempit.
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
